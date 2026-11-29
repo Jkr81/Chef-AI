@@ -6,7 +6,7 @@ addEventListener('resize',fit); fit();
 const qsa = s => [...document.querySelectorAll(s)];
 const order = ['splash','home','generate','scan','verify','brew','recipe','chat'];
 let current = 'splash';
-const state = { chef:'Bobby Flay', people:2, ingredients:[], scanned:false, saved:false, noOven:false };
+const state = { chef:'Bobby Flay', people:2, timeMins:60, ingredients:[], scanned:false, saved:false, noOven:false };
 
 function go(id, back){
   if(id===current) return;
@@ -38,10 +38,46 @@ qsa('.chips').forEach(g=>g.addEventListener('click',e=>{
   if(g.hasAttribute('data-single')) g.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));
   c.classList.toggle('on', g.hasAttribute('data-single') ? true : !c.classList.contains('on'));
 }));
-qs('#chefPick').addEventListener('click',e=>{
-  const c=e.target.closest('.chef'); if(!c) return;
-  qsa('#chefPick .chef').forEach(x=>x.classList.remove('on')); c.classList.add('on'); state.chef=c.dataset.chef;
+
+/* Time chips + custom slider */
+const timeSliderBox = qs('#timeSliderBox');
+const timeSlider = qs('#timeSlider');
+const customTimeVal = qs('#customTimeVal');
+
+qs('#timeChips').addEventListener('click', e => {
+  const chip = e.target.closest('.chip');
+  if (!chip) return;
+  if (chip.hasAttribute('data-custom')) {
+    timeSliderBox.classList.add('show');
+    state.timeMins = +timeSlider.value;
+    customTimeVal.textContent = `${state.timeMins} mins`;
+  } else {
+    timeSliderBox.classList.remove('show');
+    state.timeMins = +chip.dataset.mins;
+  }
 });
+
+timeSlider.addEventListener('input', () => {
+  state.timeMins = +timeSlider.value;
+  customTimeVal.textContent = `${state.timeMins} mins`;
+});
+
+/* Chef selection + corner info flip */
+qs('#chefPick').addEventListener('click', e => {
+  const card = e.target.closest('.chef');
+  if (!card) return;
+
+  if (e.target.closest('.flip-btn') || e.target.closest('.flip-back')) {
+    e.stopPropagation();
+    card.classList.toggle('flipped');
+    return;
+  }
+
+  qsa('#chefPick .chef').forEach(x => x.classList.remove('on'));
+  card.classList.add('on');
+  state.chef = card.dataset.chef;
+});
+
 qs('#minus').onclick=()=>{ state.people=Math.max(1,state.people-1); qs('#ppl').textContent=state.people; };
 qs('#plus').onclick=()=>{ state.people=Math.min(8,state.people+1); qs('#ppl').textContent=state.people; };
 
@@ -118,7 +154,8 @@ function runBrew(){
 const chefStyles = {
   'Bobby Flay':{t:'Smoky Chicken Parm',note:"<b>Chef's touch:</b> Bobby Flay-style: char the tomatoes first for a smoky sauce, and finish with a pinch of chili flakes."},
   'Anthony Bourdain':{t:'Rustic Chicken Parm',note:"<b>Chef's touch:</b> Bourdain-style: no fuss. Tear the mozzarella by hand and serve it straight from the pan."},
-  'Ina Garten':{t:'Classic Chicken Parm',note:"<b>Chef's touch:</b> Ina-style: use good olive oil and fresh basil, and keep it simple."}
+  'Gordon Ramsay':{t:'Pan-Roasted Chicken Parm',note:"<b>Chef's touch:</b> Gordon Ramsay-style: baste the cutlets with foaming butter and crushed garlic for a crisp, golden crust."},
+  'Make Your Own':{t:'Classic Chicken Parm',note:"<b>Freestyle mode:</b> Built strictly around your ingredients and equipment—no celebrity chef template applied."}
 };
 function frac(x){ const w=Math.floor(x), r=Math.round((x-w)*4); const f=['','¼','½','¾'][r%4]; const W=w+(r===4?1:0); return (W?W+(f?' ':''):'')+f || '¼'; }
 function buildRecipe(){
@@ -126,9 +163,10 @@ function buildRecipe(){
   const p=state.people, k=p/2;
   const has=n=>state.ingredients.some(x=>x.name.toLowerCase().includes(n));
   qs('#rTitle').textContent = state.noOven ? st.t.replace('Chicken Parm','Skillet Chicken Parm') : st.t;
-  qs('#rBadge').textContent='Inspired by '+state.chef;
+  qs('#rBadge').textContent = state.chef === 'Make Your Own' ? 'Freestyle · Your Recipe' : 'Inspired by ' + state.chef;
   qs('#rServ').textContent=p;
-  qs('#rTime').textContent= state.noOven?'35 min':'45 min';
+  const displayTime = state.noOven ? Math.max(20, state.timeMins - 10) : state.timeMins;
+  qs('#rTime').textContent = displayTime + ' min';
   qs('#rSub').textContent = state.noOven ? 'Stovetop version, no oven needed. Crispy cutlets simmered in sauce under a lid to melt the cheese.' : `Crispy cutlets, charred-tomato sauce and melted mozzarella. Built from the ${state.ingredients.length} ingredients you scanned.`;
   const ings=[
     ['Chicken breast', `${(k*2)|0} breasts (~${Math.round(k*16)} oz)`],
@@ -276,7 +314,6 @@ async function demo(){
   await sleep(1500);
   window.__demoDone=true;
 }
-
 
 if(location.hash==='#demo' || new URLSearchParams(location.search).has('demo')) window.addEventListener('load',()=>setTimeout(demo,300));
 

@@ -32,7 +32,7 @@
       <button class="btn" data-go="home" id="startBtn">Start</button>
     </section>
 
-   <!-- 2. HOME / MAIN PAGE -->
+    <!-- 2. HOME / MAIN PAGE -->
     <section class="screen" id="home">
       <p class="hello">Good evening</p>
       <h1 class="home-h">Welcome back, Josh</h1>
@@ -54,32 +54,134 @@
         <div class="meal"><div class="ph" style="background:#E4EDDD">🥗</div><div class="t">Grain Bowl<small>Quick · 20 min</small></div></div>
         <div class="meal"><div class="ph" style="background:#F6D9CC">🍝</div><div class="t">Garlic Pasta<small>Easy · 25 min</small></div></div>
       </div>
+
       <p class="label">Chef inspiration</p>
-      <div class="chefs">
-        <div class="chef"><div class="av" style="background:#C2471F">BF</div><b>Bobby Flay</b><small>Bold, smoky, grilled</small></div>
-        <div class="chef"><div class="av" style="background:#3F5A6B">AB</div><b>Anthony Bourdain</b><small>Street food, rustic</small></div>
-        <div class="chef"><div class="av" style="background:#4F7042">IG</div><b>Ina Garten</b><small>Simple, comforting</small></div>
+      <div class="chef-marquee">
+        <div class="chef-track">
+          <!-- Set 1 -->
+          <div class="chef">
+            <div class="av" style="background:#C2471F"><img src="images/Bobby_flay.jpg" alt="Bobby Flay" onerror="this.remove()">BF</div>
+            <b>Bobby Flay</b>
+            <small>Bold heat, smoky chiles, bright acid</small>
+          </div>
+          <div class="chef">
+            <div class="av" style="background:#3F5A6B"><img src="images/Anthony_Bourdain.jpg" alt="Anthony Bourdain" onerror="this.remove()">AB</div>
+            <b>Anthony Bourdain</b>
+            <small>Classic technique, rich sauces, zero pretense</small>
+          </div>
+          <div class="chef">
+            <div class="av" style="background:#4F7042"><img src="images/Gordon_Ramsey.jpg" alt="Gordon Ramsay" onerror="this.remove()">GR</div>
+            <b>Gordon Ramsay</b>
+            <small>Razor-sharp technique, big flavor, zero shortcuts</small>
+          </div>
+          <div class="chef freestyle">
+            <div class="av svg-av" style="background:#8C6D53"><img src="images/icon.svg" alt="Make Your Own" onerror="this.remove()">✦</div>
+            <b>Make Your Own</b>
+            <small>Your ingredients, your rules—no chef template</small>
+          </div>
+
+          <!-- Set 2 (duplicate for seamless horizontal loop) -->
+          <div class="chef" aria-hidden="true">
+            <div class="av" style="background:#C2471F"><img src="images/Bobby_flay.jpg" alt="" onerror="this.remove()">BF</div>
+            <b>Bobby Flay</b>
+            <small>Bold heat, smoky chiles, bright acid</small>
+          </div>
+          <div class="chef" aria-hidden="true">
+            <div class="av" style="background:#3F5A6B"><img src="images/Anthony_Bourdain.jpg" alt="" onerror="this.remove()">AB</div>
+            <b>Anthony Bourdain</b>
+            <small>Classic technique, rich sauces, zero pretense</small>
+          </div>
+          <div class="chef" aria-hidden="true">
+            <div class="av" style="background:#4F7042"><img src="images/Gordon_Ramsey.jpg" alt="" onerror="this.remove()">GR</div>
+            <b>Gordon Ramsay</b>
+            <small>Razor-sharp technique, big flavor, zero shortcuts</small>
+          </div>
+          <div class="chef freestyle" aria-hidden="true">
+            <div class="av svg-av" style="background:#8C6D53"><img src="images/icon.svg" alt="" onerror="this.remove()">✦</div>
+            <b>Make Your Own</b>
+            <small>Your ingredients, your rules—no chef template</small>
+          </div>
+        </div>
       </div>
     </section>
 
     <!-- 3. GENERATE MEAL -->
     <section class="screen" id="generate">
-      <div class="topbar"><button class="iconbtn" data-go="home" data-back>←</button><h2>Generate Meal</h2></div>
+      <div class="topbar">
+        <button class="iconbtn" data-go="home" data-back aria-label="Back to Home">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M15 18l-6-6 6-6"/>
+          </svg>
+        </button>
+        <h2>Generate Meal</h2>
+      </div>
 
       <p class="label" style="margin-top:4px">Ingredients</p>
       <div class="ing-row">
-        <input class="ing-input" id="ingInput" placeholder="Type here…">
-        <span class="or">or</span>
-        <button class="cam-btn" data-go="scan" id="camBtn" aria-label="Scan ingredients">📷</button>
+        <input class="ing-input" id="ingInput" placeholder="Add ingredient (press Enter)…">
+        <button class="cam-btn" data-go="scan" id="camBtn" aria-label="Scan ingredients" title="Scan fridge or pantry">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+            <circle cx="12" cy="13" r="4"/>
+          </svg>
+        </button>
       </div>
       <div class="tags" id="tags"></div>
       <p class="prefill" id="prefill">✓ Pre-filled from your scan. Tap × to remove.</p>
 
       <p class="label">Chef inspiration</p>
       <div class="chefs" id="chefPick">
-        <button class="chef" data-chef="Bobby Flay"><div class="av" style="background:#C2471F">BF</div><b>Bobby Flay</b><small>Bold, smoky</small></button>
-        <button class="chef" data-chef="Anthony Bourdain"><div class="av" style="background:#3F5A6B">AB</div><b>Anthony Bourdain</b><small>Rustic</small></button>
-        <button class="chef" data-chef="Ina Garten"><div class="av" style="background:#4F7042">IG</div><b>Ina Garten</b><small>Comforting</small></button>
+        <!-- Bobby Flay -->
+        <div class="chef" data-chef="Bobby Flay" role="button" tabindex="0">
+          <button type="button" class="flip-btn" aria-label="About Bobby Flay" title="See cooking style">ⓘ</button>
+          <div class="chef-front">
+            <div class="av" style="background:#C2471F"><img src="images/Bobby_flay.jpg" alt="Bobby Flay" onerror="this.remove()">BF</div>
+            <b>Bobby Flay</b>
+          </div>
+          <div class="chef-back">
+            <p>High-heat searing and charring paired with smoky chiles, sweet glazes, and bright citrus or vinegar finishes.</p>
+            <span class="flip-back">↺ Back</span>
+          </div>
+        </div>
+
+        <!-- Anthony Bourdain -->
+        <div class="chef" data-chef="Anthony Bourdain" role="button" tabindex="0">
+          <button type="button" class="flip-btn" aria-label="About Anthony Bourdain" title="See cooking style">ⓘ</button>
+          <div class="chef-front">
+            <div class="av" style="background:#3F5A6B"><img src="images/Anthony_Bourdain.jpg" alt="Anthony Bourdain" onerror="this.remove()">AB</div>
+            <b>Anthony Bourdain</b>
+          </div>
+          <div class="chef-back">
+            <p>French brasserie fundamentals, rustic comfort, rich pan reductions, and bold street-food flavors without fuss.</p>
+            <span class="flip-back">↺ Back</span>
+          </div>
+        </div>
+
+        <!-- Gordon Ramsay -->
+        <div class="chef" data-chef="Gordon Ramsay" role="button" tabindex="0">
+          <button type="button" class="flip-btn" aria-label="About Gordon Ramsay" title="See cooking style">ⓘ</button>
+          <div class="chef-front">
+            <div class="av" style="background:#4F7042"><img src="images/Gordon_Ramsey.jpg" alt="Gordon Ramsay" onerror="this.remove()">GR</div>
+            <b>Gordon Ramsay</b>
+          </div>
+          <div class="chef-back">
+            <p>Fast, fiery pan technique with crisp sears, aromatic butter basting, and restaurant-sharp seasoning.</p>
+            <span class="flip-back">↺ Back</span>
+          </div>
+        </div>
+
+        <!-- Make Your Own -->
+        <div class="chef freestyle" data-chef="Make Your Own" role="button" tabindex="0">
+          <button type="button" class="flip-btn" aria-label="About Make Your Own" title="See cooking style">ⓘ</button>
+          <div class="chef-front">
+            <div class="av svg-av" style="background:#8C6D53"><img src="images/icon.svg" alt="Make Your Own" onerror="this.remove()">✦</div>
+            <b>Make Your Own</b>
+          </div>
+          <div class="chef-back">
+            <p>Neutral mode—builds a practical recipe around your ingredients, gear, and time with no chef spin.</p>
+            <span class="flip-back">↺ Back</span>
+          </div>
+        </div>
       </div>
 
       <p class="label">Meal</p>
@@ -88,16 +190,35 @@
       <p class="label">Difficulty</p>
       <div class="chips" data-single id="diffChips"><button class="chip">Easy</button><button class="chip on">Medium</button><button class="chip">Hard</button></div>
 
-      <div class="two">
-        <div><p class="label"># People</p><div class="stepper"><button id="minus">−</button><span id="ppl">2</span><button id="plus">＋</button></div></div>
-        <div><p class="label">Time</p><div class="chips" data-single><button class="chip">30m</button><button class="chip on">1h</button></div></div>
+      <p class="label"># People</p>
+      <div class="stepper"><button id="minus">−</button><span id="ppl">2</span><button id="plus">＋</button></div>
+
+      <p class="label">Time</p>
+      <div class="chips" data-single id="timeChips">
+        <button class="chip" data-mins="30">30 mins</button>
+        <button class="chip on" data-mins="60">1 hr</button>
+        <button class="chip" id="customTimeChip" data-custom>Custom</button>
+      </div>
+      <div class="time-slider-box" id="timeSliderBox">
+        <div class="time-slider-head">
+          <span>Max cook time</span>
+          <b id="customTimeVal">45 mins</b>
+        </div>
+        <input type="range" id="timeSlider" min="10" max="120" step="5" value="45">
+        <div class="time-slider-scale"><span>10m</span><span>1h</span><span>2h</span></div>
       </div>
 
       <p class="label">Dietary restrictions</p>
       <div class="chips" id="dietChips"><button class="chip">Vegetarian</button><button class="chip">Gluten-free</button><button class="chip">Dairy-free</button><button class="chip">Nut allergy</button></div>
 
       <p class="label">Equipment</p>
-      <div class="chips" id="equipChips"><button class="chip on">Stovetop</button><button class="chip on">Oven</button><button class="chip">Air fryer</button><button class="chip">Microwave</button></div>
+      <div class="chips" id="equipChips">
+        <button class="chip on">Stovetop</button>
+        <button class="chip on">Oven</button>
+        <button class="chip">Air fryer</button>
+        <button class="chip">Grill</button>
+        <button class="chip">Microwave</button>
+      </div>
 
       <div style="height:18px;flex-shrink:0"></div>
       <button class="btn" id="generateBtn">✨ Generate</button>
@@ -125,7 +246,14 @@
 
     <!-- 5. VERIFY -->
     <section class="screen" id="verify">
-      <div class="topbar"><button class="iconbtn" data-go="scan" data-back>←</button><h2>Verification</h2></div>
+      <div class="topbar">
+        <button class="iconbtn" data-go="scan" data-back aria-label="Back to Scan">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M15 18l-6-6 6-6"/>
+          </svg>
+        </button>
+        <h2>Verification</h2>
+      </div>
       <p style="font-size:14px;color:var(--ink2);line-height:1.45;margin-bottom:12px">Here's what we found. Uncheck anything that's wrong. Items we weren't sure about are marked.</p>
       <div class="vlist" id="vlist"></div>
       <div style="height:8px"></div>
@@ -149,7 +277,15 @@
 
     <!-- 7. RECIPE -->
     <section class="screen" id="recipe">
-      <div class="topbar"><button class="iconbtn" data-go="generate" data-back>←</button><h2>Your Recipe</h2><button class="iconbtn">♡</button></div>
+      <div class="topbar">
+        <button class="iconbtn" data-go="generate" data-back aria-label="Back to Generate">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M15 18l-6-6 6-6"/>
+          </svg>
+        </button>
+        <h2>Your Recipe</h2>
+        <button class="iconbtn" aria-label="Favorite">♡</button>
+      </div>
       <div class="rhero">🍗<span class="badge" id="rBadge">Inspired by Bobby Flay</span></div>
       <h1 class="rtitle" id="rTitle">Smoky Chicken Parm</h1>
       <p class="rsub" id="rSub">Crispy cutlets, charred-tomato sauce and melted mozzarella. Built from the 5 ingredients you scanned.</p>
@@ -172,7 +308,14 @@
 
     <!-- 8. CHAT -->
     <section class="screen" id="chat">
-      <div class="topbar"><button class="iconbtn" data-go="recipe" data-back>←</button><h2>Customize</h2></div>
+      <div class="topbar">
+        <button class="iconbtn" data-go="recipe" data-back aria-label="Back to Recipe">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M15 18l-6-6 6-6"/>
+          </svg>
+        </button>
+        <h2>Customize</h2>
+      </div>
       <div class="msgs" id="msgs"></div>
       <div class="quick" id="quick">
         <button class="chip" data-q="I don't want to use the oven. Modify the recipe.">🚫 No oven</button>
@@ -198,4 +341,4 @@
 
 <script src="app.js"></script>
 </body>
-</html>
+</html>git add .
