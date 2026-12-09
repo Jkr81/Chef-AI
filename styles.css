@@ -37,6 +37,53 @@ h1,h2,h3{font-family:var(--serif);font-weight:700;letter-spacing:-.01em}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{padding:9px 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--paper);font-size:14px;font-weight:600;transition:all .15s}
 .chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+
+/* Inline morphing Custom dietary pill */
+.chip.custom-add{
+  border-style:dashed;
+  background:transparent;
+  color:var(--ink2);
+  opacity:.82;
+}
+.chip.custom-add:hover{
+  opacity:1;
+  border-color:var(--ink2);
+  color:var(--ink);
+}
+.chip-input-pill{
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+  padding:4px 10px 4px 13px;
+  border-radius:999px;
+  border:1.5px solid var(--ink);
+  background:var(--paper);
+}
+.chip-input-pill input{
+  border:none;
+  background:transparent;
+  font:inherit;
+  font-size:14px;
+  font-weight:600;
+  color:var(--ink);
+  width:125px;
+  outline:none;
+}
+.chip-input-pill button{
+  font-size:14px;
+  color:var(--ink2);
+  padding:2px 4px;
+}
+.chip.custom-tag{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+}
+.chip.custom-tag .rm-diet{
+  font-size:13px;
+  opacity:.75;
+}
+
 .card{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:14px}
 .ai-note{display:flex;gap:8px;align-items:flex-start;font-size:12px;color:var(--ink2);background:#FBF3E4;border:1px dashed #E2C99A;border-radius:12px;padding:9px 11px;line-height:1.4}
 
@@ -57,8 +104,7 @@ h1,h2,h3{font-family:var(--serif);font-weight:700;letter-spacing:-.01em}
 .hero-card p{font-size:13px;opacity:.75;margin:8px 0 16px;max-width:220px;line-height:1.4}
 .hero-card .btn{width:auto;padding:0 20px;height:46px;font-size:15px;display:inline-flex}
 .hero-card .pot{pointer-events:none;position:absolute;right:-10px;bottom:-12px;font-size:96px;transform:rotate(-8deg)}
-.hscroll{display:flex;gap:12px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none;margin:0 -22px;padding-left:22px;padding-right:22px}
-.hscroll::-webkit-scrollbar{display:none}
+.hscroll{display:flex;gap:12px;overflow-x:hidden;padding-bottom:4px;margin:0 -22px;padding-left:22px;padding-right:22px}
 .meal{flex:0 0 132px;border-radius:16px;background:var(--paper);border:1px solid var(--line);overflow:hidden}
 .meal .ph{height:86px;display:grid;place-items:center;font-size:42px}
 .meal .t{padding:9px 10px 11px;font-size:13px;font-weight:600;line-height:1.25}
@@ -348,7 +394,7 @@ body.demo .phone{transform:scale(var(--fitdemo,1.12))}
   .composer{padding-bottom:calc(env(safe-area-inset-bottom) + 12px)}
   .sticky{bottom:calc(-1 * (env(safe-area-inset-bottom) + 20px))}
   .side,.cursor{display:none!important}
-  .ing-input{font-size:16px}
+  .ing-input,.chip-input-pill input{font-size:16px}
   .composer input{font-size:16px}
 }
 
@@ -433,11 +479,12 @@ body.demo .phone{transform:scale(var(--fitdemo,1.12))}
   border-style: dashed;
 }
 
-/* Home screen slow auto-scrolling marquee */
+/* Home screen continuous auto-scrolling marquee teaser */
 .chef-marquee {
   overflow: hidden;
   margin: 0 -22px;
   padding: 2px 0;
+  pointer-events: none;
   -webkit-mask-image: linear-gradient(to right, transparent, #000 7%, #000 93%, transparent);
   mask-image: linear-gradient(to right, transparent, #000 7%, #000 93%, transparent);
 }
@@ -447,11 +494,6 @@ body.demo .phone{transform:scale(var(--fitdemo,1.12))}
   gap: 10px;
   width: max-content;
   animation: chefMarquee 26s linear infinite;
-}
-
-.chef-marquee:hover .chef-track,
-.chef-marquee:active .chef-track {
-  animation-play-state: paused;
 }
 
 .chef-track .chef {

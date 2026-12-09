@@ -6,7 +6,7 @@ addEventListener('resize',fit); fit();
 const qsa = s => [...document.querySelectorAll(s)];
 const order = ['splash','home','generate','scan','verify','brew','recipe','chat'];
 let current = 'splash';
-const state = { chef:'Bobby Flay', people:2, timeMins:60, ingredients:[], scanned:false, saved:false, noOven:false };
+const state = { chef:null, people:2, timeMins:null, ingredients:[], scanned:false, saved:false, noOven:false };
 
 function go(id, back){
   if(id===current) return;
@@ -30,14 +30,64 @@ document.addEventListener('click', e=>{
   if(b) go(b.dataset.go, b.hasAttribute('data-back'));
 });
 
-function toast(t){ const el=qs('#toast'); el.textContent=t; el.classList.add('show'); setTimeout(()=>el.classList.remove('show'),1800); }
+function toast(t){ const el=qs('#toast'); el.textContent=t; el.classList.add('show'); setTimeout(()=>el.classList.remove('show'),2000); }
 
 /* chips */
 qsa('.chips').forEach(g=>g.addEventListener('click',e=>{
-  const c=e.target.closest('.chip'); if(!c) return;
+  const c=e.target.closest('.chip');
+  if(!c || c.id==='customDietBtn' || c.classList.contains('custom-tag')) return;
   if(g.hasAttribute('data-single')) g.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));
   c.classList.toggle('on', g.hasAttribute('data-single') ? true : !c.classList.contains('on'));
 }));
+
+/* Inline morphing Custom dietary restriction pill */
+const dietChips = qs('#dietChips');
+const customDietBtn = qs('#customDietBtn');
+
+function openCustomDietInput(){
+  const wrap = document.createElement('span');
+  wrap.className = 'chip-input-pill';
+  wrap.innerHTML = `<input type="text" placeholder="e.g. Shellfish…" maxlength="24"><button type="button" aria-label="Cancel">✕</button>`;
+  customDietBtn.replaceWith(wrap);
+
+  const inp = wrap.querySelector('input');
+  const cancelBtn = wrap.querySelector('button');
+  inp.focus();
+
+  const restoreBtn = () => {
+    if(wrap.parentNode) wrap.replaceWith(customDietBtn);
+  };
+
+  cancelBtn.onclick = restoreBtn;
+
+  inp.addEventListener('keydown', e => {
+    if(e.key === 'Escape'){
+      restoreBtn();
+      return;
+    }
+    if(e.key === 'Enter'){
+      e.preventDefault();
+      const raw = inp.value.trim();
+      if(!raw){ restoreBtn(); return; }
+      const label = formatFoodName(raw);
+      const pill = document.createElement('button');
+      pill.type = 'button';
+      pill.className = 'chip on custom-tag';
+      pill.innerHTML = `<span>${label}</span><span class="rm-diet" aria-label="Remove">×</span>`;
+      pill.onclick = () => pill.remove();
+      wrap.replaceWith(pill);
+      dietChips.appendChild(customDietBtn);
+    }
+  });
+
+  inp.addEventListener('blur', () => {
+    setTimeout(() => {
+      if(document.activeElement !== cancelBtn && wrap.parentNode) restoreBtn();
+    }, 120);
+  });
+}
+
+customDietBtn.onclick = openCustomDietInput;
 
 /* Time chips + custom slider */
 const timeSliderBox = qs('#timeSliderBox');
@@ -81,6 +131,141 @@ qs('#chefPick').addEventListener('click', e => {
 qs('#minus').onclick=()=>{ state.people=Math.max(1,state.people-1); qs('#ppl').textContent=state.people; };
 qs('#plus').onclick=()=>{ state.people=Math.min(8,state.people+1); qs('#ppl').textContent=state.people; };
 
+/* food validation + typo auto-correct + proper casing + emoji matcher */
+const nonFoodTerms = [
+  'phone','iphone','android','laptop','computer','ipad','tablet','tv','television','camera','charger','cable','battery','headphones','keyboard','mouse','monitor',
+  'car','truck','bike','bicycle','bus','train','plane','wheel','tire',
+  'shoe','shoes','shirt','pants','jeans','hat','jacket','sock','socks','bag','backpack','wallet','watch','glasses','ring',
+  'chair','table','desk','couch','sofa','bed','pillow','blanket','lamp','door','window','wall','floor','key','keys',
+  'book','pen','pencil','paper','notebook','scissors','stapler','glue','tape',
+  'soap','shampoo','toothpaste','toothbrush','towel','toilet','tissue','detergent','bleach','trash','garbage',
+  'hammer','nail','screw','wrench','drill','rock','stone','dirt','grass','plastic','metal','wood','glass','toy','ball'
+];
+
+const foodEmojiMap = [
+  [['chicken','chicken breast','chicken breasts','chicken thighs','wing','thigh','drumstick'], '🍗'],
+  [['turkey'], '🦃'],
+  [['beef','ground beef','steak','brisket','ribeye','sirloin','tenderloin','veal','lamb'], '🥩'],
+  [['bacon','pancetta'], '🥓'],
+  [['pork','pork chops','ham','sausage','chorizo','pepperoni','salami'], '🍖'],
+  [['salmon','fish','tuna','cod','tilapia','trout','halibut','anchovy','anchovies','sardine'], '🐟'],
+  [['shrimp','prawn'], '🦐'],
+  [['crab'], '🦀'],
+  [['lobster'], '🦞'],
+  [['mussel','clam','oyster','scallop','squid','calamari'], '🦪'],
+  [['egg','eggs','egg yolk'], '🥚'],
+  [['milk','heavy cream','cream','half and half','buttermilk'], '🥛'],
+  [['cheese','mozzarella','cheddar','parmesan','parmigiano','gruyere','feta','brie','swiss','cotija','manchego','ricotta'], '🧀'],
+  [['butter','ghee','margarine'], '🧈'],
+  [['yogurt','greek yogurt'], '🥣'],
+  [['green apple'], '🍏'],
+  [['apple'], '🍎'],
+  [['banana','plantain'], '🍌'],
+  [['lemon','lemon juice'], '🍋'],
+  [['lime','lime juice'], '🍋‍🟩'],
+  [['orange','tangerine','clementine','mandarin'], '🍊'],
+  [['strawberry','strawberries'], '🍓'],
+  [['blueberry','blueberries','berry','berries','blackberry','raspberry'], '🫐'],
+  [['grape','grapes'], '🍇'],
+  [['watermelon'], '🍉'],
+  [['pineapple'], '🍍'],
+  [['mango'], '🥭'],
+  [['peach','nectarine','apricot'], '🍑'],
+  [['pear'], '🍐'],
+  [['cherry','cherries'], '🍒'],
+  [['coconut'], '🥥'],
+  [['avocado'], '🥑'],
+  [['tomato','tomatoes','tomatillo'], '🍅'],
+  [['sweet potato'], '🍠'],
+  [['potato','potatoes','yam'], '🥔'],
+  [['carrot','carrots'], '🥕'],
+  [['corn'], '🌽'],
+  [['broccoli'], '🥦'],
+  [['lettuce','romaine','spinach','kale','arugula','greens','cabbage','bok choy'], '🥬'],
+  [['cucumber','zucchini','courgette','pickle','cornichon'], '🥒'],
+  [['bell pepper','pepper','poblano','jalapeno','habanero','serrano','chili','chile'], '🌶️'],
+  [['garlic'], '🧄'],
+  [['onion','red onion','shallot','leek','scallion','scallions','green onion','chive'], '🧅'],
+  [['mushroom','mushrooms','portobello','shiitake','cremini'], '🍄'],
+  [['eggplant','aubergine'], '🍆'],
+  [['olive','olives','caper','capers'], '🫒'],
+  [['bean','beans','black beans','chickpeas','lentils','peas','edamame'], '🫘'],
+  [['bread','baguette','roll','toast','bun','ciabatta','sourdough','pita','naan','breadcrumbs','panko','panko breadcrumbs','crouton'], '🍞'],
+  [['croissant'], '🥐'],
+  [['bagel'], '🥯'],
+  [['tortilla','corn tortillas','taco'], '🫓'],
+  [['rice','grits','oats','oatmeal','quinoa','barley','couscous'], '🍚'],
+  [['pasta','spaghetti','macaroni','penne','linguine','fettuccine','noodle','ramen','udon'], '🍝'],
+  [['flour','cornstarch','baking powder','baking soda','yeast'], '🌾'],
+  [['honey','maple syrup','agave'], '🍯'],
+  [['sugar','brown sugar'], '🍬'],
+  [['chocolate','cocoa'], '🍫'],
+  [['peanut','almond','walnut','pecan','cashew','pine nuts','pistachio','nuts','sesame','sesame seeds'], '🥜'],
+  [['olive oil','canola oil','sesame oil','vegetable oil','oil','vinegar','apple cider vinegar','rice vinegar','red wine vinegar','balsamic vinegar','soy sauce','worcestershire','hot sauce','tabasco','sriracha','gochujang','mustard','dijon mustard','ketchup','mayo','mayonnaise','salsa','pesto'], '🫙'],
+  [['basil','parsley','cilantro','thyme','rosemary','oregano','mint','dill','sage','herb'], '🌿'],
+  [['salt','black pepper','paprika','cumin','cinnamon','turmeric','ginger','spice','seasoning'], '🧂'],
+  [['wine','red wine','white wine','beer','vodka','calvados','brandy','rum','tequila','bourbon'], '🍷'],
+  [['stock','chicken stock','broth','water'], '💧'],
+  [['tofu'], '🧊']
+];
+
+const knownFoods = foodEmojiMap.flatMap(([words]) => words);
+
+function formatFoodName(str){
+  const lower = str.toLowerCase().trim().replace(/\s+/g, ' ');
+  return lower.charAt(0).toUpperCase() + lower.slice(1);
+}
+
+function levenshtein(a, b){
+  const m = Array.from({length: a.length + 1}, (_, i) => [i]);
+  for(let j = 1; j <= b.length; j++) m[0][j] = j;
+  for(let i = 1; i <= a.length; i++){
+    for(let j = 1; j <= b.length; j++){
+      m[i][j] = a[i-1] === b[j-1]
+        ? m[i-1][j-1]
+        : 1 + Math.min(m[i-1][j], m[i][j-1], m[i-1][j-1]);
+    }
+  }
+  return m[a.length][b.length];
+}
+
+function resolveFoodInput(raw){
+  const clean = raw.toLowerCase().trim().replace(/\s+/g, ' ');
+  if(!clean || clean.length < 2 || /^\d+$/.test(clean)) return { ok: false };
+
+  const words = clean.split(/[\s\-_,]+/);
+  if(nonFoodTerms.some(bad => clean === bad || words.includes(bad))) return { ok: false };
+
+  // Exact match in food map
+  for(const [keywords, emoji] of foodEmojiMap){
+    if(keywords.some(k => clean === k || clean.includes(k))){
+      return { ok: true, name: formatFoodName(clean), emoji, corrected: false };
+    }
+  }
+
+  // Fuzzy match for close typos (1-2 character edits)
+  let best = null, bestDist = Infinity;
+  for(const candidate of knownFoods){
+    const maxDist = candidate.length <= 4 ? 1 : 2;
+    const d = levenshtein(clean, candidate);
+    if(d <= maxDist && d < bestDist){
+      bestDist = d;
+      best = candidate;
+    }
+  }
+
+  if(best){
+    const entry = foodEmojiMap.find(([keywords]) => keywords.includes(best));
+    return { ok: true, name: formatFoodName(best), emoji: entry ? entry[1] : '🥘', corrected: true };
+  }
+
+  // Allow unknown foods with neutral pot icon as long as they contain letters
+  if(/[a-z]{3,}/.test(clean)){
+    return { ok: true, name: formatFoodName(clean), emoji: '🥘', corrected: false };
+  }
+  return { ok: false };
+}
+
 /* ingredients tags */
 function renderTags(){
   qs('#tags').innerHTML = state.ingredients.map((x,i)=>`<span class="tag">${x.em} ${x.name}<button data-rm="${i}">×</button></span>`).join('');
@@ -88,17 +273,46 @@ function renderTags(){
 }
 qs('#tags').addEventListener('click',e=>{ const r=e.target.closest('[data-rm]'); if(r){ state.ingredients.splice(+r.dataset.rm,1); renderTags(); }});
 qs('#ingInput').addEventListener('keydown',e=>{
-  if(e.key==='Enter' && e.target.value.trim()){ state.ingredients.push({em:'🥄',name:e.target.value.trim()}); e.target.value=''; renderTags(); }
+  if(e.key==='Enter' && e.target.value.trim()){
+    const val = e.target.value.trim();
+    const res = resolveFoodInput(val);
+    if(!res.ok){
+      toast(`"${val}" isn't a food ingredient`);
+      e.target.value='';
+      return;
+    }
+    if(res.corrected) toast(`Fixed typo → ${res.name}`);
+    state.ingredients.push({em:res.emoji,name:res.name});
+    e.target.value='';
+    renderTags();
+  }
+});
+
+/* Optional 1-click presentation helper: double-click "Ingredients" label to pre-fill exact Milanese inputs */
+qs('#generate .label').addEventListener('dblclick', () => {
+  const sample = ['Chicken breasts', 'Panko breadcrumbs', 'Flour', 'Egg', 'Arugula', 'Red onion', 'Parmesan', 'Lemon'];
+  state.ingredients = sample.map(name => ({ em: resolveFoodInput(name).emoji, name }));
+  renderTags();
+  qsa('#chefPick .chef').forEach(x => x.classList.remove('on'));
+  const bf = qs('#chefPick .chef[data-chef="Bobby Flay"]');
+  if(bf){ bf.classList.add('on'); state.chef = 'Bobby Flay'; }
+  qsa('#mealChips .chip').forEach((c, i) => c.classList.toggle('on', i === 2));
+  qsa('#diffChips .chip').forEach((c, i) => c.classList.toggle('on', i === 0));
+  state.people = 2; qs('#ppl').textContent = '2';
+  qsa('#timeChips .chip').forEach((c, i) => c.classList.toggle('on', i === 0));
+  state.timeMins = 30;
+  qsa('#equipChips .chip').forEach((c, i) => c.classList.toggle('on', i === 0));
+  toast('Loaded Chicken Milanese test inputs');
 });
 
 /* scan */
 const detections = [
-  {em:'🍗',name:'Chicken breast',conf:96,x:70,y:330,w:96,h:84},
-  {em:'🍅',name:'Tomatoes',conf:93,x:200,y:300,w:84,h:80},
-  {em:'🧀',name:'Mozzarella',conf:88,x:120,y:440,w:86,h:78},
-  {em:'🥚',name:'Eggs',conf:91,x:236,y:420,w:78,h:78},
-  {em:'🌿',name:'Basil',conf:79,x:64,y:220,w:76,h:76},
-  {em:'🍞',name:'Breadcrumbs?',conf:54,x:214,y:204,w:80,h:80,low:true},
+  {em:'🍗',name:'Chicken breasts',conf:96,x:70,y:330,w:96,h:84},
+  {em:'🍞',name:'Panko breadcrumbs',conf:91,x:200,y:300,w:84,h:80},
+  {em:'🥬',name:'Arugula',conf:89,x:120,y:440,w:86,h:78},
+  {em:'🥚',name:'Eggs',conf:94,x:236,y:420,w:78,h:78},
+  {em:'🧀',name:'Parmesan',conf:86,x:64,y:220,w:76,h:76},
+  {em:'🍋',name:'Lemon?',conf:58,x:214,y:204,w:80,h:80,low:true},
 ];
 let scanTimers=[];
 function startScan(){
@@ -133,12 +347,26 @@ qs('#vlist').addEventListener('click',e=>{ const v=e.target.closest('[data-v]');
 qs('#verifyContinue').onclick=()=>{
   state.ingredients = vstate.filter(d=>d.on).map(d=>({em:d.em,name:d.name}));
   state.scanned=true; renderTags(); go('generate', true);
-  if(!qs('#chefPick .chef.on')) {}
 };
 
-/* generate */
+/* generate — validate all required inputs (dietary restrictions remain optional) */
+function validateGenerateInputs(){
+  if(!state.ingredients.length) return 'Add or scan at least one ingredient';
+  if(!state.chef || !qs('#chefPick .chef.on')) return 'Pick a chef inspiration (or Make Your Own)';
+  if(!qs('#mealChips .chip.on')) return 'Select a meal type';
+  if(!qs('#diffChips .chip.on')) return 'Select a difficulty level';
+  if(!state.people || state.people < 1) return 'Set the number of people';
+  if(!qs('#timeChips .chip.on') || !state.timeMins || state.timeMins < 10) return 'Select a cook time';
+  if(!qs('#equipChips .chip.on')) return 'Select at least one piece of equipment';
+  return null;
+}
+
 qs('#generateBtn').onclick=()=>{
-  if(!state.ingredients.length){ toast('Add or scan at least one ingredient'); return; }
+  const err = validateGenerateInputs();
+  if(err){
+    toast(err);
+    return;
+  }
   go('brew');
 };
 function runBrew(){
@@ -150,54 +378,66 @@ function runBrew(){
   setTimeout(()=>{ if(current==='brew') go('recipe'); }, 3200);
 }
 
-/* recipe */
-const chefStyles = {
-  'Bobby Flay':{t:'Smoky Chicken Parm',note:"<b>Chef's touch:</b> Bobby Flay-style: char the tomatoes first for a smoky sauce, and finish with a pinch of chili flakes."},
-  'Anthony Bourdain':{t:'Rustic Chicken Parm',note:"<b>Chef's touch:</b> Bourdain-style: no fuss. Tear the mozzarella by hand and serve it straight from the pan."},
-  'Gordon Ramsay':{t:'Pan-Roasted Chicken Parm',note:"<b>Chef's touch:</b> Gordon Ramsay-style: baste the cutlets with foaming butter and crushed garlic for a crisp, golden crust."},
-  'Make Your Own':{t:'Classic Chicken Parm',note:"<b>Freestyle mode:</b> Built strictly around your ingredients and equipment—no celebrity chef template applied."}
+/* recipe — exact Colab RAG output: Crispy Chicken Milanese with Lemon-Arugula Salad */
+const chefNotes = {
+  'Bobby Flay':"<b>Chef's touch:</b> Borrowed from Bobby Flay's <i>Chicken Milanese</i>: pound the breasts to ¼-inch for a lightning-fast sear, then top with bright lemon-dressed arugula so every bite contrasts crunch with acid.",
+  'Anthony Bourdain':"<b>Chef's touch:</b> Bourdain-style: keep the breading crisp in shimmering oil and finish with a sharp lemon vinaigrette and shaved Parmesan—no extra fuss.",
+  'Gordon Ramsay':"<b>Chef's touch:</b> Gordon Ramsay-style: season the flour dredge well, fry in hot oil until deep golden brown, and dress the peppery arugula right before plating.",
+  'Make Your Own':"<b>Freestyle mode:</b> Thin-pounded crispy chicken cutlets topped with a fresh lemon-arugula salad and shaved Parmesan."
 };
 function frac(x){ const w=Math.floor(x), r=Math.round((x-w)*4); const f=['','¼','½','¾'][r%4]; const W=w+(r===4?1:0); return (W?W+(f?' ':''):'')+f || '¼'; }
 function buildRecipe(){
-  const st=chefStyles[state.chef]||chefStyles['Bobby Flay'];
-  const p=state.people, k=p/2;
-  const has=n=>state.ingredients.some(x=>x.name.toLowerCase().includes(n));
-  qs('#rTitle').textContent = state.noOven ? st.t.replace('Chicken Parm','Skillet Chicken Parm') : st.t;
-  qs('#rBadge').textContent = state.chef === 'Make Your Own' ? 'Freestyle · Your Recipe' : 'Inspired by ' + state.chef;
-  qs('#rServ').textContent=p;
-  const displayTime = state.noOven ? Math.max(20, state.timeMins - 10) : state.timeMins;
-  qs('#rTime').textContent = displayTime + ' min';
-  qs('#rSub').textContent = state.noOven ? 'Stovetop version, no oven needed. Crispy cutlets simmered in sauce under a lid to melt the cheese.' : `Crispy cutlets, charred-tomato sauce and melted mozzarella. Built from the ${state.ingredients.length} ingredients you scanned.`;
-  const ings=[
-    ['Chicken breast', `${(k*2)|0} breasts (~${Math.round(k*16)} oz)`],
-    ['Tomatoes', `${Math.round(k*4)} medium`],
-    ['Mozzarella', `${Math.round(k*4)} oz`],
-    ['Eggs', `${Math.max(1,Math.round(k*1))} large`],
-    ['Basil', `${Math.round(k*6)} leaves`],
-    [has('bread')?'Breadcrumbs':'Crushed crackers', frac(k*0.5)+' cup'],
-    ['Olive oil, salt, pepper','pantry'],
+  const note = chefNotes[state.chef] || chefNotes['Bobby Flay'];
+  const p = state.people, k = p / 2;
+  const diffChip = qs('#diffChips .chip.on');
+  const diffLabel = diffChip ? diffChip.textContent.trim() : 'Easy';
+
+  qs('#rTitle').textContent = state.noOven
+    ? 'Crispy Chicken Milanese with Lemon-Arugula Salad'
+    : 'Crispy Chicken Milanese with Lemon-Arugula Salad';
+  qs('#rBadge').textContent = state.chef === 'Make Your Own'
+    ? 'Freestyle · Your Recipe'
+    : 'Inspired by ' + state.chef;
+  qs('#rServ').textContent = p;
+
+  const diffStat = qs('#recipe .stats .stat:nth-child(3) b');
+  if(diffStat) diffStat.textContent = diffLabel;
+
+  qs('#rTime').textContent = '25 min';
+  qs('#rSub').textContent = 'Pounded ¼-inch thin for a lightning-fast golden sear, topped with a bright lemon-arugula salad and Parmesan.';
+
+  const ings = [
+    ['Chicken breasts', `${Math.max(1, Math.round(k * 2))} breasts`],
+    ['Panko breadcrumbs', `${frac(k * 0.5)} cup`],
+    ['Flour', `${frac(k * 0.25)} cup`],
+    ['Egg, beaten', `${Math.max(1, Math.round(k * 1))} large`],
+    ['Arugula', `${Math.max(1, Math.round(k * 2))} cups`],
+    ['Red onion, thinly sliced', `${frac(k * 0.25)} onion`],
+    ['Parmesan, shaved or grated', `${frac(k * 0.25)} cup`],
+    ['Lemon (½ juiced, ½ wedges)', `${Math.max(1, Math.round(k * 1))} lemon`],
+    ['Olive oil, salt & black pepper', 'pantry'],
   ];
-  qs('#rIngs').innerHTML = ings.map((x,i)=>`<li class="${i===5&&!has('bread')?'sub':''}"><span>${x[0]}${i===5&&!has('bread')?' <small>(swap)</small>':''}</span><span>${x[1]}</span></li>`).join('');
-  const steps = state.noOven ? [
-    'Pound chicken to ½ inch. Dip in beaten egg, then crumbs.',
-    'Char halved tomatoes in a dry skillet 4 min, then crush into a quick sauce with salt and basil.',
-    'Pan-fry cutlets in olive oil, 4–5 min per side, until golden.',
-    'Nestle cutlets into the sauce, top with mozzarella and <b>cover with a lid 3–4 min</b> to melt. No oven needed.',
-    'Check that the chicken reaches 165°F, then serve with torn basil.'
-  ] : [
-    'Heat oven to 425°F. Pound chicken to ½ inch.',
-    'Dip chicken in beaten egg, then crumbs. Pan-fry 3 min per side.',
-    'Char halved tomatoes in a hot skillet, then crush into a sauce with basil.',
-    'Top cutlets with sauce and mozzarella. Bake 12–15 min until bubbling.',
-    'Check that the chicken reaches 165°F, then finish with fresh basil.'
+  qs('#rIngs').innerHTML = ings.map(x => `<li><span>${x[0]}</span><span>${x[1]}</span></li>`).join('');
+
+  const steps = [
+    '<b>Prep the Chicken:</b> Place chicken breasts between plastic wrap and pound to an even ¼-inch thickness. Season generously with salt and pepper.',
+    '<b>Bread the Cutlets:</b> Dredge each breast in flour, dip into beaten egg, and press firmly into panko breadcrumbs until evenly coated.',
+    '<b>Sear:</b> Heat 3 tbsp olive oil in a large skillet over medium-high heat until shimmering. Cook 3 minutes per side until deep golden brown and <b>165°F</b> inside; drain briefly on a paper towel.',
+    '<b>Prepare the Salad:</b> Whisk 1 tbsp olive oil with the juice of half a lemon, salt, and pepper. Toss the arugula and sliced red onion in the vinaigrette.',
+    '<b>Serve:</b> Plate the crispy chicken, top with a mound of dressed arugula, scatter with Parmesan, and serve with remaining lemon wedges.'
   ];
-  qs('#rSteps').innerHTML = steps.map((s,i)=>`<li class="${state.noOven&&(i===2||i===3)?'changed':''}"><b>${i+1}</b><span>${s}</span></li>`).join('');
-  qs('#rNote').innerHTML = st.note;
+  qs('#rSteps').innerHTML = steps.map((s, i) => `<li><b>${i + 1}</b><span>${s}</span></li>`).join('');
+  qs('#rNote').innerHTML = note;
+
+  const safetyNote = qs('#recipe .ai-note span');
+  if(safetyNote){
+    safetyNote.textContent = 'AI-generated recipe. Cook chicken to 165°F. Contains: wheat (flour, panko), eggs, dairy (Parmesan).';
+  }
 }
 qs('#saveBtn').onclick=()=>{
   if(!state.saved){
     state.saved=true;
-    qs('#pastMeals').insertAdjacentHTML('afterbegin',`<div class="meal new"><div class="ph" style="background:#F6D2C2">🍗</div><div class="t">${qs('#rTitle').textContent}<small>${state.chef} style · just now</small></div></div>`);
+    qs('#pastMeals').insertAdjacentHTML('afterbegin',`<div class="meal new"><div class="ph" style="background:#F6D2C2">🍗</div><div class="t">Chicken Milanese<small>${state.chef} style · just now</small></div></div>`);
   }
   toast('Saved to Past Meals'); setTimeout(()=>go('home',true),900);
 };
@@ -214,13 +454,13 @@ function addMsg(who, html){
 }
 function openChat(){
   if(chatOpened) return; chatOpened=true;
-  addMsg('bot', `Here's your recipe: <b>${qs('#rTitle').textContent}</b> for ${state.people}, ${state.chef} style.<ul><li>Crumb-coated cutlets</li><li>Charred-tomato sauce</li><li>Melted mozzarella</li></ul><p style="margin-top:6px">Want me to change anything? Ingredients, tools, time or flavor.</p>`);
+  addMsg('bot', `Here's your recipe: <b>${qs('#rTitle').textContent}</b> for ${state.people}, ${state.chef} style.<ul><li>¼-inch panko-crusted cutlets</li><li>Lemon-dressed arugula & red onion</li><li>Shaved Parmesan finish</li></ul><p style="margin-top:6px">Would you like to add a dash of smoked paprika or red pepper flakes to the flour dredge for a touch of smoky heat?</p>`);
 }
 const replies = [
-  {k:['oven'], r:()=>{ state.noOven=true; buildRecipe(); return `No problem. Here's a <b>stovetop version</b>:<ul><li>Pan-fry the cutlets instead of baking them</li><li>Simmer them in the tomato sauce</li><li>Cover with a lid 3–4 min to melt the mozzarella</li></ul><p class="mini">✓ Recipe updated · cook time now 35 min</p>`; }},
-  {k:['dairy'], r:()=>`Swap mozzarella for a dairy-free shred, or skip the cheese and add extra basil and a drizzle of olive oil. <p class="mini">✓ Allergen note updated</p>`},
-  {k:['spic','hot'], r:()=>`Add ½ tsp chili flakes to the sauce and a pinch of cayenne to the crumbs. That fits ${state.chef}'s style too.<p class="mini">✓ Recipe updated</p>`},
-  {k:['bread','crumb','instead'], r:()=>`Crushed crackers, panko, or finely grated parmesan all work. For gluten-free, use crushed rice cereal.`},
+  {k:['oven'], r:()=>{ state.noOven=true; buildRecipe(); return `Good news—this recipe is already <b>100% stovetop</b>! You pan-sear the pounded cutlets in olive oil for 3 minutes per side with no oven needed.<p class="mini">✓ Stovetop-ready · 25 min total</p>`; }},
+  {k:['dairy'], r:()=>`Skip the shaved Parmesan or swap in a dairy-free hard cheese alternative—the bright lemon-olive oil arugula vinaigrette still gives plenty of punch. <p class="mini">✓ Allergen note updated</p>`},
+  {k:['spic','hot','paprika','flake'], r:()=>`Add ½ tsp smoked paprika and a pinch of red pepper flakes right into the flour dredge for ${state.chef}'s signature smoky heat.<p class="mini">✓ Spice adjustment noted</p>`},
+  {k:['bread','crumb','panko','instead'], r:()=>`Crushed crackers, regular breadcrumbs, or crushed cornflakes all work. For gluten-free, use gluten-free panko and gluten-free flour.`},
 ];
 function botReply(q){
   const m=qs('#msgs');
@@ -228,7 +468,7 @@ function botReply(q){
   setTimeout(()=>{
     qs('#typing')?.remove();
     const hit=replies.find(x=>x.k.some(k=>q.toLowerCase().includes(k)));
-    addMsg('bot', hit?hit.r():`Good question. I'd adjust the recipe for that. (This prototype has scripted answers; the full version sends this to our LLM/RAG model.)`);
+    addMsg('bot', hit?hit.r():`Good question. I'd adjust the recipe for that. (This prototype mirrors our Colab RAG output; the full version sends follow-ups to Gemini.)`);
   },1400);
 }
 function send(q){ if(!q.trim()) return; addMsg('me', q); qs('#chatInput').value=''; botReply(q); }
@@ -247,7 +487,7 @@ const caps=[
   ['Generate','Preferences pre-filled','Confirmed ingredients drop back into the form automatically. Pick a chef and hit Generate.'],
   ['LLM / RAG','Brewing up your recipe','The model draws on curated recipe sources and the chef\'s style. Progress steps give feedback while it works.'],
   ['Result','A recipe tailored to you','Cook time, scaled measurements, steps, a chef\'s touch, and an AI disclosure with allergen and food-safety notes.'],
-  ['Chatbot','Refine it in conversation','"I don\'t want to use the oven." The chatbot rewrites the recipe for the stovetop and updates it live.'],
+  ['Chatbot','Refine it in conversation','"Make it spicier." The chatbot adapts the dredge to match the chef\'s style.'],
   ['Save','Back to the main page','The meal is saved to Past Meals so it can be cooked again.'],
 ];
 function setCap(i){
@@ -292,9 +532,11 @@ async function demo(){
   setCap(5); await sleep(1200);
   await tap('#chefPick .chef[data-chef="Bobby Flay"]', 500);
   await scrollScreen('generate', 330, 1100);
-  await tap('#diffChips .chip:nth-child(1)', 300);
-  await tap('#plus', 400);
+  await tap('#mealChips .chip:nth-child(3)', 250);
+  await tap('#diffChips .chip:nth-child(1)', 250);
+  await tap('#timeChips .chip:nth-child(1)', 250);
   await scrollScreen('generate','bottom',1000);
+  await tap('#equipChips .chip:nth-child(1)', 200);
   await tap('#generateBtn', 200);
   setCap(6); await sleep(3400);
   setCap(7); await sleep(1500);
@@ -303,7 +545,7 @@ async function demo(){
   await tap('#customizeBtn', 1400);
   setCap(8);
   await tap('#chatInput', 200);
-  await typeInto('#chatInput', "I don't want to use the oven. Modify the recipe.");
+  await typeInto('#chatInput', "Make it spicier");
   await sleep(300);
   await tap('#sendBtn', 3600);
   await tap('#chat .topbar .iconbtn', 800);

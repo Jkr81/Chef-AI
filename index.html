@@ -185,10 +185,10 @@
       </div>
 
       <p class="label">Meal</p>
-      <div class="chips" data-single id="mealChips"><button class="chip">Breakfast</button><button class="chip">Lunch</button><button class="chip on">Dinner</button></div>
+      <div class="chips" data-single id="mealChips"><button class="chip">Breakfast</button><button class="chip">Lunch</button><button class="chip">Dinner</button></div>
 
       <p class="label">Difficulty</p>
-      <div class="chips" data-single id="diffChips"><button class="chip">Easy</button><button class="chip on">Medium</button><button class="chip">Hard</button></div>
+      <div class="chips" data-single id="diffChips"><button class="chip">Easy</button><button class="chip">Medium</button><button class="chip">Hard</button></div>
 
       <p class="label"># People</p>
       <div class="stepper"><button id="minus">−</button><span id="ppl">2</span><button id="plus">＋</button></div>
@@ -196,7 +196,7 @@
       <p class="label">Time</p>
       <div class="chips" data-single id="timeChips">
         <button class="chip" data-mins="30">30 mins</button>
-        <button class="chip on" data-mins="60">1 hr</button>
+        <button class="chip" data-mins="60">1 hr</button>
         <button class="chip" id="customTimeChip" data-custom>Custom</button>
       </div>
       <div class="time-slider-box" id="timeSliderBox">
@@ -209,12 +209,18 @@
       </div>
 
       <p class="label">Dietary restrictions</p>
-      <div class="chips" id="dietChips"><button class="chip">Vegetarian</button><button class="chip">Gluten-free</button><button class="chip">Dairy-free</button><button class="chip">Nut allergy</button></div>
+      <div class="chips" id="dietChips">
+        <button class="chip">Vegetarian</button>
+        <button class="chip">Gluten-free</button>
+        <button class="chip">Dairy-free</button>
+        <button class="chip">Nut allergy</button>
+        <button class="chip custom-add" id="customDietBtn" type="button">＋ Custom</button>
+      </div>
 
       <p class="label">Equipment</p>
       <div class="chips" id="equipChips">
-        <button class="chip on">Stovetop</button>
-        <button class="chip on">Oven</button>
+        <button class="chip">Stovetop</button>
+        <button class="chip">Oven</button>
         <button class="chip">Air fryer</button>
         <button class="chip">Grill</button>
         <button class="chip">Microwave</button>
@@ -341,4 +347,4 @@
 
 <script src="app.js"></script>
 </body>
-</html>git add .
+</html>
